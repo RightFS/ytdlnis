@@ -537,6 +537,7 @@
         <item quantity="other">%d 筆項目</item>
     </plurals>
     <string name="translators_unavailable">翻譯貢獻者清單在此建置版本中不可用。你仍可在 Weblate 查看所有貢獻者。</string>
+    <string name="cookie_save_failed">無法儲存 Cookie，請重試。</string>
     <string name="no_cookies_found">此網站沒找到 cookie。請在登入完成後重試</string>
     <string name="merge_cuts">合併剪輯片段為單一檔案</string>
     <string name="all_artists_in_album_artist">儲存專輯演出者欄位中的全部演出者</string>
