@@ -51,8 +51,9 @@ class CompatibleRecoderPP(FFmpegPostProcessor):
         'png',
     }
 
-    def __init__(self, downloader=None, preset=None):
+    def __init__(self, downloader=None, preset=None, sync_hls=None):
         super().__init__(downloader)
+        self.sync_hls = sync_hls == "1"
         self.preset = str(preset).strip() if preset and str(preset).strip() else None
 
     def _stream_codec(self, stream):
@@ -242,6 +243,9 @@ class CompatibleRecoderPP(FFmpegPostProcessor):
                     codec,
                 ]
 
+                if self.sync_hls and codec != 'copy':
+                    options += [f'-fps_mode:v:{video_index}', 'vfr']
+
                 # Apply preset to x264 re-encodes (omit if copying or no preset provided)
                 if codec == 'libx264' and self.preset:
                     options += [
@@ -263,6 +267,8 @@ class CompatibleRecoderPP(FFmpegPostProcessor):
                     f'-c:a:{audio_index}',
                     item['codec'],
                 ]
+                if self.sync_hls and item['codec'] != 'copy':
+                    options += [f'-filter:a:{audio_index}', 'aresample=async=1']
                 audio_index += 1
 
             elif stream_type == 'subtitle':

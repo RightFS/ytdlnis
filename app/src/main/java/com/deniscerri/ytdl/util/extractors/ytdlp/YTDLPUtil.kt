@@ -1165,12 +1165,19 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
             }
         }
 
-        val aria2 = sharedPreferences.getBoolean("aria2", false)
-        if (aria2) {
+        val useHlsRecovery = HlsOptions.applies(
+            type, downloadItem.url, downloadItem.format.url, downloadItem.extraCommands
+        )
+        if (useHlsRecovery) {
+            request.addOption("--downloader", "m3u8:ffmpeg")
+            request.addOption("--downloader-args", "ffmpeg_i:${HlsOptions.INPUT}")
+            if (type == DownloadType.video) {
+                request.addOption("--ppa", "VideoConvertor+ffmpeg_i:${HlsOptions.INPUT}")
+                request.addOption("--ppa", "VideoConvertor+ffmpeg_o:${HlsOptions.RECODE_SYNC}")
+                request.addOption("--ppa", "BurnSubs+ffmpeg_o:${HlsOptions.VIDEO_SYNC}")
+            }
+        } else if (sharedPreferences.getBoolean("aria2", false)) {
             ytDlRequest.addOption("--downloader", "libaria2c.so")
-            //request.addOption("--external-downloader-args", "aria2c:\"--summary-interval=1\"")
-            //ytDlRequest.addOption("--no-check-certificates")
-            //request.addOption("--external-downloader-args", "aria2c:\"--check-certificate=false\"")
         }
 
         val concurrentFragments = sharedPreferences.getInt("concurrent_fragments", 1)
@@ -1646,7 +1653,8 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                 if (downloadItem.videoPreferences.compatibilityMode) {
                     request.addOption("--merge-output-format", "mp4")
                     request.addOption("--remux-video", "mp4")
-                    request.addOption("--use-postprocessor", "CompatibleRecoder:preset=$internalPluginFFmpegPreset")
+                    val sync = if (useHlsRecovery) ";sync_hls=1" else ""
+                    request.addOption("--use-postprocessor", "CompatibleRecoder:preset=$internalPluginFFmpegPreset$sync")
                     vCodecPref = "h264"
                     aCodecPref = "aac"
                 }
@@ -1841,6 +1849,7 @@ class YTDLPUtil(private val context: Context, private val commandTemplateDao: Co
                             }
 
                             copyStream = "$setting -vf crop=($w/$refW)*iw:($h/$refH)*ih:($x/$refW)*iw:($y/$refH)*ih"
+                            if (useHlsRecovery) copyStream += " ${HlsOptions.VIDEO_SYNC}"
                         }
                     }
                 }
